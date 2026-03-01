@@ -50,6 +50,10 @@ const SQL_PATH_CONTRACT_AMOUNT = path.join(__dirname, 'sql', 'contract_amount.sq
 const QUERY_CONTRACT_AMOUNT = fs.readFileSync(SQL_PATH_CONTRACT_AMOUNT, 'utf8');
 const SQL_PATH_QUOTE_PREVIEW = path.join(__dirname, 'sql', 'quote_preview.sql');
 const QUERY_QUOTE_PREVIEW = fs.readFileSync(SQL_PATH_QUOTE_PREVIEW, 'utf8');
+const SQL_PATH_QUOTE_PREVIEW_DETAILS = path.join(__dirname, 'sql', 'quote_preview_details.sql');
+const QUERY_QUOTE_PREVIEW_DETAILS = fs.readFileSync(SQL_PATH_QUOTE_PREVIEW_DETAILS, 'utf8');
+const SQL_PATH_RECENT_UPCOMING_EVENTS = path.join(__dirname, 'sql', 'recent_upcoming_events.sql');
+const QUERY_RECENT_UPCOMING_EVENTS = fs.readFileSync(SQL_PATH_RECENT_UPCOMING_EVENTS, 'utf8');
 
 // --- Create connection pool ---
 const pool = new sql.ConnectionPool(DB_CONFIG);
@@ -159,9 +163,8 @@ app.get('/api/dashboard', async (req, res) => {
       .query(QUERY_RECENT_ORDERS);
 
     const requestArrivals = await pool.request()
-      .input('today', sql.Int, today)
-      .input('salesRepCode', sql.NVarChar, salesRepCode)
-      .query(QUERY_ARRIVALS);
+    .query(QUERY_RECENT_UPCOMING_EVENTS);
+    // .input('today', sql.Int, today)
 
     res.json({
       updated_at: new Date().toISOString(),
@@ -197,7 +200,13 @@ app.get('/api/quote_preview', async (req, res) => {
     const result = await pool.request()
       .input('denpyouNo', sql.NVarChar, denpyouNo)
       .query(QUERY_QUOTE_PREVIEW);
-    res.json(result.recordset[0] || {});
+    const result_details = await pool.request()
+      .input('denpyouNo', sql.NVarChar, denpyouNo)
+      .query(QUERY_QUOTE_PREVIEW_DETAILS);
+    res.json({
+      quote: result.recordset[0] || {},
+      details: result_details.recordset
+    });
   } catch (err) {
     console.error('DB error:', err.message);
     res.status(500).json({ error: err.message });

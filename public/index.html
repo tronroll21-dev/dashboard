@@ -29,9 +29,9 @@
             /* md breakpoint for wider screens */
             .grid-container {
                 grid-template-columns: 40% 45% 15%;
-                /* Four columns for wider screens */
-                grid-template-rows: 1fr 1fr;
-                /* Top row takes 1fr (50%) and bottom row takes 1fr (50%) */
+                /* Three columns for wider screens */
+                grid-template-rows: auto auto 1fr;
+                /* Top row, calendar, and bottom row */
             }
 
             .component-1,
@@ -41,9 +41,14 @@
                 grid-column: span 1;
             }
 
+            #delivery-calendar-component {
+                grid-column: 1 / -1;
+                /* Span all columns */
+            }
+
             .component-5 {
-                grid-column: span 4;
-                /* Fifth component spans all four columns */
+                grid-column: 1 / -1;
+                /* Span all columns */
             }
         }
     </style>
@@ -211,6 +216,27 @@
     }
 
     canvas { display: block; }
+
+/* Apply this to the container of your rows */
+#previewDetails {
+    display: grid;
+    /* Column 1: adjust to longest text. Column 2: take the rest or auto */
+    grid-template-columns: max-content auto; 
+    gap: 10px 20px; /* Vertical gap, Horizontal gap */
+    padding: 10px;
+}
+
+/* This makes the <div> act as a "pass-through" so its children 
+   align to the parent's grid columns */
+#previewDetails > div {
+    display: contents; 
+}
+
+/* Optional: Right-align the currency/amount for better readability */
+#previewDetails span:nth-child(2) {
+    text-align: right;
+}
+
   </style>
 
 </head>
@@ -327,6 +353,19 @@
             </div>
         </div>
 
+        <div id="delivery-calendar-component" class="bg-white p-4 rounded-lg shadow" style="display: none;">
+            <h2 class="text-xl font-semibold mb-2">納品スケジュール</h2>
+            <div id="mini-calendar" class="grid grid-cols-7 gap-1 text-center">
+                <div class="font-bold text-xs text-gray-500 uppercase">日</div>
+                <div class="font-bold text-xs text-gray-500 uppercase">月</div>
+                <div class="font-bold text-xs text-gray-500 uppercase">火</div>
+                <div class="font-bold text-xs text-gray-500 uppercase">水</div>
+                <div class="font-bold text-xs text-gray-500 uppercase">木</div>
+                <div class="font-bold text-xs text-gray-500 uppercase">金</div>
+                <div class="font-bold text-xs text-gray-500 uppercase">土</div>
+            </div>
+        </div>
+
         <div class="component-5 bg-white p-4 rounded-lg shadow">
             <header>
                 <h1>受注金額タイムライン</h1>
@@ -367,6 +406,94 @@
                     const salesRepsListDiv = document.getElementById('sales-reps-list');
                     const masterCheckbox = document.getElementById('master-checkbox');
                     let allSalesReps = []; // To store all sales reps data
+
+                    function getCalendarDates(baseDate) {
+                        const dates = [];
+                        const start = new Date(baseDate);
+                        // Start from the Sunday of the previous week.
+                        start.setDate(start.getDate() - start.getDay() - 7); 
+
+                        for (let i = 0; i < 21; i++) {
+                            const d = new Date(start);
+                            d.setDate(d.getDate() + i);
+                            dates.push(d);
+                        }
+                        return dates;
+                    }
+
+                    function renderDeliveryCalendar(arrivals) {
+                        const calendarComponent = document.getElementById('delivery-calendar-component');
+                        const calendarContainer = document.getElementById('mini-calendar');
+                        if (!calendarContainer || !calendarComponent) return;
+
+                        // Clear previous content, keeping headers
+                        while (calendarContainer.children.length > 7) {
+                            calendarContainer.removeChild(calendarContainer.lastChild);
+                        }
+
+                        const todayForContext = new Date('2026-02-27'); // As per prompt context
+                        const dates = getCalendarDates(todayForContext);
+                        const currentMonth = todayForContext.getMonth();
+
+                        const arrivalsByDate = {};
+                        if (arrivals) {
+                            arrivals.forEach(arrival => {
+                                const dateStr = String(arrival["納期日"]);
+                                if (dateStr.length !== 8) return;
+                                const key = `${dateStr.slice(0,4)}-${String(dateStr.slice(4,6)).padStart(2, '0')}-${String(dateStr.slice(6,8)).padStart(2, '0')}`;
+                                if (!arrivalsByDate[key]) {
+                                    arrivalsByDate[key] = [];
+                                }
+                                arrivalsByDate[key].push(arrival);
+                            });
+                        }
+
+                        dates.forEach(date => {
+                            const cell = document.createElement('div');
+                            cell.classList.add('p-1', 'border', 'rounded-md', 'h-28', 'flex', 'flex-col');
+                            
+                            if (date.getMonth() !== currentMonth) {
+                                cell.classList.add('bg-gray-50');
+                            }
+
+                            const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                            
+                            const daySpan = document.createElement('span');
+                            daySpan.classList.add('text-xs', 'self-start');
+                            daySpan.textContent = date.getDate();
+                            
+                            if (date.toDateString() === todayForContext.toDateString()) {
+                                daySpan.classList.add('bg-blue-600', 'text-white', 'font-bold', 'rounded-full', 'h-5', 'w-5', 'flex', 'items-center', 'justify-center');
+                            } else {
+                                 daySpan.classList.add('text-gray-600');
+                            }
+                            
+                            cell.appendChild(daySpan);
+
+                            const pillsContainer = document.createElement('div');
+                            pillsContainer.classList.add('mt-1', 'space-y-1', 'overflow-y-auto', 'flex-grow');
+                            cell.appendChild(pillsContainer);
+
+                            if (arrivalsByDate[dateKey]) {
+                                arrivalsByDate[dateKey].slice(0, 2).forEach(arrival => { // Limit to 2 pills to avoid overflow
+                                    const pill = document.createElement('div');
+                                    pill.classList.add('bg-blue-100', 'text-blue-800', 'text-xs', 'rounded', 'px-1.5', 'py-0.5', 'truncate');
+                                    pill.textContent = arrival["品目名１"];
+                                    pill.title = `${arrival["品目名１"]} (${arrival["担当者名"]})`;
+                                    pillsContainer.appendChild(pill);
+                                });
+                                if (arrivalsByDate[dateKey].length > 2) {
+                                     const morePill = document.createElement('div');
+                                     morePill.classList.add('text-xs', 'text-gray-500', 'text-center', 'mt-1');
+                                     morePill.textContent = `+${arrivalsByDate[dateKey].length - 2} more`;
+                                     pillsContainer.appendChild(morePill);
+                                }
+                            }
+                            
+                            calendarContainer.appendChild(cell);
+                        });
+                        calendarComponent.style.display = 'block';
+                    }
 
                     async function updateFilteredData(selectedRepCode = null) {
                         try {
@@ -424,15 +551,21 @@
                                     const res = await fetch(`/api/quote_preview?denpyouNo=${encodeURIComponent(denpyouNo)}`);
                                     const previewData = await res.json();
                                     
-                                    if (previewData["見積書番号"]) {
+                                    if (previewData.quote["見積書番号"]) {
                                         previewPopup.innerHTML = `
                                             <div class="preview-title">見積書プレビュー</div>
-                                            <div class="preview-row"><span class="preview-label">伝票番号</span><span>${previewData["伝票番号"]}</span></div>
-                                            <div class="preview-row"><span class="preview-label">見積書番号</span><span>${previewData["見積書番号"]}</span></div>
-                                            <div class="preview-row"><span class="preview-label">件名</span><span>${previewData["件名"] || '---'}</span></div>
-                                            <div class="preview-row"><span class="preview-label">得意先</span><span>${previewData["得意先"]}</span></div>
-                                            <div class="preview-row"><span class="preview-label">担当者</span><span>${previewData["担当者"]}</span></div>
+                                            <div class="preview-row"><span class="preview-label">伝票番号</span><span>${previewData.quote["伝票番号"]}</span></div>
+                                            <div class="preview-row"><span class="preview-label">見積書番号</span><span>${previewData.quote["見積書番号"]}</span></div>
+                                            <div class="preview-row"><span class="preview-label">件名</span><span>${previewData.quote["件名"] || '---'}</span></div>
+                                            <div class="preview-row"><span class="preview-label">得意先</span><span>${previewData.quote["得意先"]}</span></div>
+                                            <div class="preview-row"><span class="preview-label">担当者</span><span>${previewData.quote["担当者"]}</span></div>
+                                            <hr>
                                         `;
+                                      let details = '';
+                                      for(detail of previewData.details){
+                                        details += `<div><span>${detail["件名"]}</span><span>${Number(detail["金額"]).toLocaleString()}</span></div>`;
+                                      };
+                                        previewPopup.innerHTML += "<div id='previewDetails'>" + details + `</div>`;
                                     } else {
                                         previewPopup.innerHTML = '<div class="text-xs text-red-400">詳細が見つかりませんでした</div>';
                                     }
@@ -488,6 +621,8 @@
                         `;
                                 upcomingArrivalsTableBody.appendChild(row);
                             });
+
+                            renderDeliveryCalendar(data.upcomingArrivals);
 
                         } catch (error) {
                             console.error('Error fetching dashboard data:', error);
