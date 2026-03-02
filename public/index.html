@@ -355,7 +355,7 @@
 
         <div id="delivery-calendar-component" class="bg-white p-4 rounded-lg shadow" style="display: none;">
             <h2 class="text-xl font-semibold mb-2">納品スケジュール</h2>
-            <div id="mini-calendar" class="grid grid-cols-7 gap-1 text-center">
+            <div id="mini-calendar" class="grid grid-cols-8 gap-1 text-center">
                 <div class="font-bold text-xs text-gray-500 uppercase">日</div>
                 <div class="font-bold text-xs text-gray-500 uppercase">月</div>
                 <div class="font-bold text-xs text-gray-500 uppercase">火</div>
@@ -363,6 +363,9 @@
                 <div class="font-bold text-xs text-gray-500 uppercase">木</div>
                 <div class="font-bold text-xs text-gray-500 uppercase">金</div>
                 <div class="font-bold text-xs text-gray-500 uppercase">土</div>
+                <div id="legend" class="px-8 row-span-4 space-y-4"><h1>凡例</h1><div class="bg-green-100 text-green-800 text-xs rounded px-1.5 py-0.5 truncate" title="凡例_入荷">入荷予定</div>
+<div class="bg-red-100 text-red-800 text-xs rounded px-1.5 py-0.5 truncate" title="凡例_入荷">受注納期</div>
+</div>
             </div>
         </div>
 
@@ -427,7 +430,7 @@
                         if (!calendarContainer || !calendarComponent) return;
 
                         // Clear previous content, keeping headers
-                        while (calendarContainer.children.length > 7) {
+                        while (calendarContainer.children.length > 8) {
                             calendarContainer.removeChild(calendarContainer.lastChild);
                         }
 
@@ -477,7 +480,13 @@
                             if (arrivalsByDate[dateKey]) {
                                 arrivalsByDate[dateKey].slice(0, 2).forEach(arrival => { // Limit to 2 pills to avoid overflow
                                     const pill = document.createElement('div');
-                                    pill.classList.add('bg-blue-100', 'text-blue-800', 'text-xs', 'rounded', 'px-1.5', 'py-0.5', 'truncate');
+                                    if (arrival["表示フラグ"] === 1) {
+                                        pill.classList.add('bg-green-100', 'text-green-800');
+                                    } else {
+                                        pill.classList.add('bg-gray-100', 'text-red-800');
+                                    }
+
+                                    pill.classList.add('text-xs', 'rounded', 'px-1.5', 'py-0.5', 'truncate');
                                     pill.textContent = arrival["品目名１"];
                                     pill.title = `${arrival["品目名１"]} (${arrival["担当者名"]})`;
                                     pillsContainer.appendChild(pill);
@@ -485,7 +494,7 @@
                                 if (arrivalsByDate[dateKey].length > 2) {
                                      const morePill = document.createElement('div');
                                      morePill.classList.add('text-xs', 'text-gray-500', 'text-center', 'mt-1');
-                                     morePill.textContent = `+${arrivalsByDate[dateKey].length - 2} more`;
+                                     morePill.textContent = `あと${arrivalsByDate[dateKey].length - 2}件`;
                                      pillsContainer.appendChild(morePill);
                                 }
                             }

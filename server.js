@@ -161,9 +161,10 @@ app.get('/api/dashboard', async (req, res) => {
     const requestOrders = await pool.request()
       .input('salesRepCode', sql.NVarChar, salesRepCode)
       .query(QUERY_RECENT_ORDERS);
-
-    const requestArrivals = await pool.request()
-    .query(QUERY_RECENT_UPCOMING_EVENTS);
+      
+      const requestArrivals = await pool.request()
+      .input('salesRepCode', sql.NVarChar, salesRepCode)
+      .query(QUERY_RECENT_UPCOMING_EVENTS);
     // .input('today', sql.Int, today)
 
     res.json({
